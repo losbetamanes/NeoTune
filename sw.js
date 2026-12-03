@@ -1,4 +1,4 @@
-const C = "neotune-v1";
+const C = "neotune-v2";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -7,8 +7,17 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  const isPage = e.request.mode === "navigate" || url.pathname.endsWith("index.html");
+  if (isPage) {
+    // Páginas: primero red (siempre la versión nueva), caché si no hay internet
+    e.respondWith(fetch(e.request).then(res => {
+      const cp = res.clone(); caches.open(C).then(c => c.put(e.request, cp)); return res;
+    }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
-    if (new URL(e.request.url).origin === location.origin) { const cp = res.clone(); caches.open(C).then(c => c.put(e.request, cp)); }
+    if (url.origin === location.origin) { const cp = res.clone(); caches.open(C).then(c => c.put(e.request, cp)); }
     return res;
-  }).catch(() => caches.match("index.html"))));
+  })));
 });
