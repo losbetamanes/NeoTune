@@ -1,0 +1,9 @@
+NeoTune - como publicarlo gratis con GitHub Pages
+
+1. Entra a github.com y crea un repositorio nuevo (por ejemplo "neotune"), publico.
+2. Toca "uploading an existing file" y arrastra TODOS los archivos de esta carpeta
+   (index.html, manifest.webmanifest, sw.js y los tres iconos). Confirma con "Commit changes".
+3. Ve a Settings > Pages. En "Branch" elige main y la carpeta / (root). Guarda.
+4. Espera 1-2 minutos. Tu direccion sera: https://TU-USUARIO.github.io/neotune/
+5. iPhone: abre esa direccion en Safari > Compartir > "Anadir a pantalla de inicio".
+   Android: abre en Chrome > menu (tres puntos) > "Instalar app".
