@@ -7,3 +7,7 @@ NeoTune - como publicarlo gratis con GitHub Pages
 4. Espera 1-2 minutos. Tu direccion sera: https://TU-USUARIO.github.io/neotune/
 5. iPhone: abre esa direccion en Safari > Compartir > "Anadir a pantalla de inicio".
    Android: abre en Chrome > menu (tres puntos) > "Instalar app".
+
+Ritmos (pestaña "Ritmos"): 36 estilos que se editan tocando los cuadritos. Al recargar vuelven al original.
+"Guardar en Mis ritmos" los guarda en tu dispositivo; "Exportar" e "Importar" sirven para pasarlos a otro dispositivo o a un amigo.
+NeoTune funciona solo: no necesita cuentas, claves ni internet (solo la tipografía usa internet).
