@@ -192,6 +192,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div id="ritCustom" hidden>
       <div class="lbl">Pasos del secuenciador</div>
       <div class="seg" id="stepSeg" role="group" aria-label="Pasos"></div>
+      <div class="lbl">Shuffle (swing) <small>retrasa los pasos pares para dar balanceo</small></div>
+      <div class="seg" id="swSeg" role="group" aria-label="Shuffle"></div>
       <div class="lbl">Instrumentos <small>(toca para agregar o quitar)</small></div>
       <div class="chips" id="chips"></div>
       <div class="rrow"><button class="sm" id="ritClr">Vaciar los cuadritos</button></div>
@@ -652,6 +654,7 @@ var rtimer=null;
 ritVol=+lsGet("neotune_rvol",.8);revAmt=+lsGet("neotune_rrev",.25);
 function allRit(){return MISR.filter(function(x){return!x.del}).concat(RITMOS)}
 function ritById(id){return allRit().find(function(r){return r.id===id})||null}
+var SWV=[0,.14,.25,.33],SWN=["Ninguno","Suave","Medio","Triplete"];
 function ritLen(r){if(r.len)return r.len;var L=0;for(var k in r.t)L=Math.max(L,r.t[k].length);return L}
 function ritSpb(r){return r.s==="6/8"?2:4}
 function ritBar(r){return{"4/4":16,"3/4":12,"6/8":12,"2/4":8}[r.s]||16}
@@ -662,13 +665,14 @@ function ritPlay(r,st,t){for(var k in r.t){var p=r.t[k],v=vel(p[st%p.length]);if
 function ritTick(){var r=RIT.cur;if(!r)return;var L=ritLen(r);
 var dur=ritStepDur(r),now=ac.currentTime;
 if(RIT.next<now-.03){var miss=Math.ceil((now+.02-RIT.next)/dur);RIT.step=(RIT.step+miss)%L;RIT.next+=miss*dur}
-while(RIT.next<now+lookA()){var st=RIT.step%L,t=RIT.next;ritPlay(r,st,t);
+var swd=(r.s==="6/8"?0:SWV[r.sw||0])*dur;
+while(RIT.next<now+lookA()){var st=RIT.step%L,t=RIT.next+(st%2?swd:0);ritPlay(r,st,t);
 (function(st,ms){setTimeout(function(){if(rplay)ritHead(st)},Math.max(0,ms))})(st,(t-ac.currentTime)*1000);
 RIT.next+=ritStepDur(r);RIT.step=(st+1)%L}}
 function audioOn(){try{unlock();ac=ctx();decodeSamples();return true}catch(e){return false}}
 function ritStart(){if(!audioOn())return;stopTuner();stopTone();stopMetro();ac.resume();RIT.step=0;RIT.next=ac.currentTime+.06;rOut();rplay=true;ritTick();rtimer=setInterval(ritTick,25);$("#playBtn").textContent="Detener";$("#playBtn").classList.add("on")}
 function ritStop(){rplay=false;clearInterval(rtimer);ritClear();$("#playBtn").textContent="Iniciar";$("#playBtn").classList.remove("on");release()}
-function ritLoad(id){var r=ritById(id)||RITMOS[0];RIT.orig=r;RIT.cur=JSON.parse(JSON.stringify({id:r.id,n:r.n,g:r.g,s:r.s,b:r.b,t:r.t,len:ritLen(r)}));RIT.v=JSON.parse(JSON.stringify(r.v||{}));RIT.ed=false;$("#ritSel").value=r.id;ritInfo()}
+function ritLoad(id){var r=ritById(id)||RITMOS[0];RIT.orig=r;RIT.cur=JSON.parse(JSON.stringify({id:r.id,n:r.n,g:r.g,s:r.s,b:r.b,t:r.t,len:ritLen(r),sw:r.sw||0}));RIT.v=JSON.parse(JSON.stringify(r.v||{}));RIT.ed=false;$("#ritSel").value=r.id;ritInfo()}
 function ritGrid(){var r=RIT.cur,g=$("#ritGrid");g.innerHTML="";RIT.cells=[];if(!r)return;var L=ritLen(r),spb=ritSpb(r),bar=ritBar(r);g.style.setProperty("--cols",bar);
 Object.keys(r.t).forEach(function(k){var row=document.createElement("div");row.className="rgr";var lb=document.createElement("button");lb.className="rgl";lb.dataset.k=k;var I=INST[k]||{n:k,v:["1","2","3"]};
 lb.innerHTML="<b>"+esc(I.n)+"</b><small>♪ "+esc(I.v[RIT.v[k]||0])+"</small>";lb.title="Cambiar el sonido";row.appendChild(lb);var cs=document.createElement("div");cs.className="rgc";
@@ -686,7 +690,7 @@ function misMerge(list){var ch=false;(list||[]).forEach(function(x){if(!x||!x.id
 function reload(){var was=rplay;if(was)ritStop();return was}
 $("#ritSave").onclick=function(){var r=RIT.cur;if(!r)return;var mine=RIT.orig&&RIT.orig.g==="Mis ritmos",nm=prompt("Nombre para tu ritmo:",mine?RIT.orig.n:r.n+" (mío)");if(nm===null)return;nm=(nm.trim()||r.n).slice(0,60);
 var x=mine&&nm===RIT.orig.n?MISR.find(function(y){return y.id===RIT.orig.id}):null;if(!x){x={id:"u_"+uid()};MISR.push(x)}
-Object.assign(x,{n:nm,g:"Mis ritmos",s:r.s,b:r.b,len:ritLen(r),t:JSON.parse(JSON.stringify(r.t)),v:JSON.parse(JSON.stringify(RIT.v)),ts:Date.now(),del:false});misSave();ritOpts();
+Object.assign(x,{n:nm,g:"Mis ritmos",s:r.s,b:r.b,len:ritLen(r),sw:r.sw||0,t:JSON.parse(JSON.stringify(r.t)),v:JSON.parse(JSON.stringify(RIT.v)),ts:Date.now(),del:false});misSave();ritOpts();
 var was=reload();ritLoad(x.id);lsSet("neotune_rit",x.id);if(was)ritStart();$("#ritEd").textContent="Guardado ✓"};
 $("#ritDel").onclick=function(){var o=RIT.orig;if(!o||o.g!=="Mis ritmos"||!confirm("¿Borrar «"+o.n+"» de Mis ritmos?"))return;var x=MISR.find(function(y){return y.id===o.id});if(x){x.del=true;x.ts=Date.now();x.t={}}misSave();ritOpts();var was=reload();ritChoose("pop");if(was)ritStart()};
 $("#ritOrig").onclick=function(){var was=reload();if(RIT.orig.id==="_new")ritEmpty();else ritLoad(RIT.orig.id);if(was)ritStart()};
@@ -724,15 +728,17 @@ var ICO={kick:"drum",sn:"snare",rim:"snare",hh:"hat",oh:"hat",clap:"clap",sh:"sh
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[ICO[k]||"drum"]+'</svg>'}
 function buildChips(){var b=$("#chips");b.innerHTML="";Object.keys(INST).forEach(function(k){var c=document.createElement("button");c.className="chip";c.dataset.k=k;c.innerHTML=icon(k)+"<span>"+esc(INST[k].n)+"</span>";c.setAttribute("aria-pressed","false");b.appendChild(c)})}
 buildChips();
-function ritEmpty(){RIT.orig={id:"_new",n:"Mi ritmo",g:"",s:"4/4",b:[80,120],t:{}};RIT.cur={id:"_new",n:"Mi ritmo",g:"",s:"4/4",b:[80,120],t:{},len:16};RIT.v={};RIT.ed=false;$("#ritSel").value="_empty";ritInfo()}
+function ritEmpty(){RIT.orig={id:"_new",n:"Mi ritmo",g:"",s:"4/4",b:[80,120],t:{}};RIT.cur={id:"_new",n:"Mi ritmo",g:"",s:"4/4",b:[80,120],t:{},len:16,sw:0};RIT.v={};RIT.ed=false;$("#ritSel").value="_empty";ritInfo()}
 function custUI(){var r=RIT.cur;if(!r)return;
-  var sg=$("#stepSeg"),L=ritLen(r),opts=[8,16,32];if(opts.indexOf(L)<0){opts.push(L);opts.sort(function(a,b){return a-b})}
+  var sg=$("#stepSeg"),L=ritLen(r),opts=[8,16,32,64];if(opts.indexOf(L)<0){opts.push(L);opts.sort(function(a,b){return a-b})}
   sg.innerHTML="";opts.forEach(function(n){var b=document.createElement("button");b.textContent=n;b.dataset.n=n;b.setAttribute("aria-pressed",n===L);sg.appendChild(b)});
+  var ws=$("#swSeg");ws.innerHTML="";SWN.forEach(function(n,i){var b=document.createElement("button");b.textContent=n;b.dataset.w=i;b.setAttribute("aria-pressed",(r.sw||0)===i);ws.appendChild(b)});
   Array.prototype.forEach.call($("#chips").children,function(c){c.setAttribute("aria-pressed",!!r.t[c.dataset.k])});
   if(!Object.keys(r.t).length)$("#ritGrid").innerHTML='<p class="rgh">Aún no hay instrumentos. Toca los iconos de arriba para agregarlos.</p>'}
 $("#stepSeg").addEventListener("click",function(e){var b=e.target.closest("button[data-n]");if(!b||!RIT.cur)return;var L=+b.dataset.n,r=RIT.cur;if(L===ritLen(r))return;
   Object.keys(r.t).forEach(function(k){var p=r.t[k];while(p.length<L)p+=p.length?p:".";r.t[k]=p.slice(0,L)});
-  r.len=L;if(L===8)r.s="2/4";else if(L===16||L===32)r.s="4/4";RIT.ed=true;if(RIT.step>=L)RIT.step=0;ritGrid();info()});
+  r.len=L;if(L===8)r.s="2/4";else if(L===16||L===32||L===64)r.s="4/4";RIT.ed=true;if(RIT.step>=L)RIT.step=0;ritGrid();info()});
+$("#swSeg").addEventListener("click",function(e){var b=e.target.closest("button[data-w]");if(!b||!RIT.cur)return;RIT.cur.sw=+b.dataset.w;RIT.ed=true;ritEdUI();custUI()});
 $("#chips").addEventListener("click",function(e){var c=e.target.closest(".chip");if(!c||!RIT.cur)return;var k=c.dataset.k,r=RIT.cur,L=ritLen(r);
   if(r.t[k]){delete r.t[k];delete RIT.v[k]}else{r.t[k]=new Array(L+1).join(".");if(audioOn()){rOut();hit(k,ac.currentTime+.01,1)}}
   RIT.ed=true;ritGrid()});
