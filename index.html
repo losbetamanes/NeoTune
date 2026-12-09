@@ -459,7 +459,8 @@ function click(t,lv){
 function sched(){
   var ac=ctx(),total=sig.p*sig.s;
   if(ac.state!=="running")ac.resume();
-  while(next<ac.currentTime+0.12){
+  if(next<ac.currentTime-.03){var d0=60/bpm/sig.s,ms=Math.ceil((ac.currentTime+.02-next)/d0);idx=(idx+ms)%total;next+=ms*d0}
+  while(next<ac.currentTime+lookA()){
     var lv=idx===0?3:(idx%sig.s===0?2:1);
     click(next,lv);q.push({t:next,i:idx,l:lv});
     next+=60/bpm/sig.s;idx=(idx+1)%total;
@@ -503,6 +504,12 @@ $("#tapBtn").onclick=function(){
   if(taps.length>=2){setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))}
 };
 
+/* Pantalla apagada o app en segundo plano: el sistema frena los temporizadores.
+   Se agenda más audio por adelantado y, si hubo atraso, se salta al compás correcto (sin ráfagas). */
+function lookA(){return document.hidden?4:.12}
+document.addEventListener("visibilitychange",function(){
+  if(playing||rplay){try{var a=ctx();if(a.state!=="running")a.resume()}catch(e){}
+    if(playing)sched();if(rplay)ritTick()}});
 /* ---------- Ritmos (36 estilos, editables, Mis ritmos local) ---------- */
 var ac=null;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -644,7 +651,9 @@ function vel(c){return c==="X"?1:c==="x"?.72:c==="o"?.42:0}
 function hit(k,t,v){if(SND[k])SND[k](vOut(k),t,v,VARP[RIT.v[k]||0])}
 function ritPlay(r,st,t){for(var k in r.t){var p=r.t[k],v=vel(p[st%p.length]);if(v)hit(k,t,v)}}
 function ritTick(){var r=RIT.cur;if(!r)return;var L=ritLen(r);
-while(RIT.next<ac.currentTime+.12){var st=RIT.step%L,t=RIT.next;ritPlay(r,st,t);
+var dur=ritStepDur(r),now=ac.currentTime;
+if(RIT.next<now-.03){var miss=Math.ceil((now+.02-RIT.next)/dur);RIT.step=(RIT.step+miss)%L;RIT.next+=miss*dur}
+while(RIT.next<now+lookA()){var st=RIT.step%L,t=RIT.next;ritPlay(r,st,t);
 (function(st,ms){setTimeout(function(){if(rplay)ritHead(st)},Math.max(0,ms))})(st,(t-ac.currentTime)*1000);
 RIT.next+=ritStepDur(r);RIT.step=(st+1)%L}}
 function audioOn(){try{unlock();ac=ctx();return true}catch(e){return false}}
