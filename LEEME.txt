@@ -11,3 +11,6 @@ NeoTune - como publicarlo gratis con GitHub Pages
 Pestaña "Ritmo": Metrónomo, Ritmos (36 estilos que se editan tocando los cuadritos) y Personalizar (eliges instrumentos con iconos y pasos 8, 16 o 32). Al recargar vuelven al original.
 "Guardar en Mis ritmos" los guarda en tu dispositivo; "Exportar" e "Importar" sirven para pasarlos a otro dispositivo o a un amigo.
 NeoTune funciona solo: no necesita cuentas, claves ni internet (solo la tipografía usa internet).
+
+Sincronizar con el estudio (opcional): en Ritmo > Ritmos/Personalizar, el botón "Sincronizar con el estudio" conecta NeoTune con el código de tu estudio y tus ritmos de "Mis ritmos" quedan en la nube y en tus otros dispositivos (los mismos que SongDraft).
+Si no lo activas, NeoTune no se conecta a nada y funciona por sí solo. Cuando regales NeoTune, sube también el archivo neo-nube.js (solo se usa si activan esa opción).
