@@ -14,3 +14,5 @@ NeoTune funciona solo: no necesita cuentas, claves ni internet (solo la tipograf
 
 Sincronizar con el estudio (opcional): en Ritmo > Ritmos/Personalizar, el botón "Sincronizar con el estudio" conecta NeoTune con el código de tu estudio y tus ritmos de "Mis ritmos" quedan en la nube y en tus otros dispositivos (los mismos que SongDraft).
 Si no lo activas, NeoTune no se conecta a nada y funciona por sí solo. Cuando regales NeoTune, sube también el archivo neo-nube.js (solo se usa si activan esa opción).
+
+Tocar juntos (play sincronizado con la banda): en la pestaña Ritmo, el botón "Tocar juntos" conecta este dispositivo con los demás (NeoTune y SongDraft). Cuando alguien da play, todos arrancan en el mismo instante 1,5 s después, con el mismo tempo, compás y ritmo. Stop en cualquiera detiene a todos. Si alguien cambia el tempo mientras suena, todos se reacomodan. Usa la sala del estudio (si entraste con el código) o una sala con nombre (botón "Sala…"). Necesita internet. Sube también neo-sync.js y neo-nube.js.
