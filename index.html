@@ -100,6 +100,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .two{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:6px}
 .two .big-btn{margin-top:14px}
 .big-btn.alt{background:transparent;color:var(--fg);border:2px solid var(--line)}
+#playBar{position:sticky;top:0;background:var(--bg);z-index:20;display:flex;align-items:stretch;gap:8px;padding:8px 0}
+.playBig{flex:1;min-width:0;height:var(--pbh,72px);border-radius:18px;border:3px solid #d9a441;background:#d9a441;color:#14110a;font-family:inherit;font-weight:800;font-size:calc(var(--pbh,72px)*.36);letter-spacing:.01em;cursor:pointer;box-shadow:0 4px 18px rgba(217,164,65,.28);margin:0;padding:0 16px;touch-action:manipulation;will-change:transform}
+.playBig::before{content:"\25B6\FE0E  "}.playBig.on::before{content:"\25A0  "}
+.playBig.on{background:#14110a;color:#d9a441}
+.pbSz{position:relative;align-self:center}.pbSz summary{list-style:none;cursor:pointer;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(217,164,65,.5);color:#d9a441;font-size:18px}.pbSz summary::-webkit-details-marker{display:none}
+.pbSz label{position:absolute;right:0;top:46px;z-index:30;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 12px;border-radius:12px;background:#141417;border:1px solid #2b2b31;color:#f3efe6;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.pbSz input{width:140px;accent-color:#d9a441}
+
 .cap{color:var(--mut);font-size:13px;text-align:center;margin-top:14px}
 #rit select{width:100%;margin-top:14px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 16px inherit;font-family:inherit}
 .rrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -154,6 +162,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button role="tab" id="tabR" aria-selected="false">Ritmo</button>
 </div>
 
+<div id="playBar" hidden><button id="playBtn" class="playBig" type="button">Iniciar</button><details class="pbSz"><summary aria-label="Tamaño del botón">⚙</summary><label>Tamaño del botón <input type="range" id="pbSz" min="48" max="170" step="4"></label></details></div>
 <section id="tuner" class="card idle">
   <div class="note"><b id="nName">—</b><small id="nLetter"></small></div>
   <div class="hz"><span id="hzV" style="margin:0;font-size:inherit;color:inherit">--.--</span><span>Hz</span></div>
@@ -219,7 +228,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 
   <div class="two">
-    <button class="big-btn" id="playBtn">Iniciar</button>
     <button class="big-btn alt" id="tapBtn">Tap</button>
   </div>
   <div id="syncBox"></div>
@@ -267,7 +275,7 @@ function release(){if(silentEl&&!playing&&!tone&&!rplay)silentEl.pause()}
 /* ---------- Pestañas ---------- */
 function show(which){
   var t=which==="t";
-  $("#tuner").hidden=!t;$("#rit").hidden=t;
+  $("#tuner").hidden=!t;$("#rit").hidden=t;$("#playBar").hidden=t;
   $("#tabT").setAttribute("aria-selected",t);$("#tabR").setAttribute("aria-selected",!t);
   if(!t){stopTuner();stopTone()}
   if(t){stopMetro();if(typeof ritStop==="function")ritStop()}
@@ -492,7 +500,7 @@ function vis(){
   while(q.length&&q[0].t<=now){
     var e=q.shift(),k=dotsEl.children;
     for(var i=0;i<k.length;i++)k[i].className=(i%sig.s===0?"p":"");
-    if(k[e.i]){k[e.i].className+=" on"+(e.l===3?" s":"")}
+    if(k[e.i]){k[e.i].className+=" on"+(e.l===3?" s":"");pulso(e.l===3)}
   }
 }
 async function startMetro(at){
@@ -700,7 +708,7 @@ Object.keys(r.t).forEach(function(k){var row=document.createElement("div");row.c
 lb.innerHTML="<b>"+esc(I.n)+"</b><small>♪ "+esc(I.v[RIT.v[k]||0])+"</small>";lb.title="Cambiar el sonido";if(mode==="c"){var hd=document.createElement("div");hd.className="rgrh";hd.appendChild(lb);var xb=document.createElement("button");xb.className="rgx";xb.dataset.x=k;xb.setAttribute("aria-label","Quitar "+I.n);xb.textContent="✕";hd.appendChild(xb);row.appendChild(hd)}else row.appendChild(lb);var cs=document.createElement("div");cs.className="rgc";
 for(var i=0;i<L;i++){var p=r.t[k],c=p[i%p.length],d=document.createElement("i");d.className=cellCls(r,i,c);d.dataset.k=k;d.dataset.i=i;cs.appendChild(d);(RIT.cells[i]=RIT.cells[i]||[]).push(d)}
 row.appendChild(cs);g.appendChild(row)});ritEdUI();custUI()}
-var ritLast=-1;function ritHead(st){if(RIT.cells[ritLast])RIT.cells[ritLast].forEach(function(d){d.classList.remove("ph")});if(RIT.cells[st])RIT.cells[st].forEach(function(d){d.classList.add("ph")});ritLast=st}
+var ritLast=-1;function ritHead(st){if(rplay&&RIT.cur&&st%(RIT.cur.s==="6/8"?6:ritSpb(RIT.cur))===0)pulso(st===0);if(RIT.cells[ritLast])RIT.cells[ritLast].forEach(function(d){d.classList.remove("ph")});if(RIT.cells[st])RIT.cells[st].forEach(function(d){d.classList.add("ph")});ritLast=st}
 function ritClear(){if(RIT.cells[ritLast])RIT.cells[ritLast].forEach(function(d){d.classList.remove("ph")});ritLast=-1}
 $("#ritGrid").addEventListener("click",function(e){var c=e.target.closest("i[data-k]"),l=e.target.closest(".rgl");if(!RIT.cur)return;
 if(c){var k=c.dataset.k,i=+c.dataset.i,L=ritLen(RIT.cur),p=RIT.cur.t[k];while(p.length<L)p+=p;var nx={".":"x","x":"X","X":"o","o":"."}[p[i]]||".";RIT.cur.t[k]=p.slice(0,i)+nx+p.slice(i+1);
@@ -816,6 +824,10 @@ nubeUI();if(lsGet("neotune_nube","0")==="1")nubeStart(false);
    El que da play manda: todos los dispositivos con "Tocar juntos" activo arrancan
    en el mismo instante (SongDraft y NeoTune). Ver neo-sync.js. */
 var SYN={at:null,dur:0},mabs=0,sincRemoto=false,syncT=0;
+function pulso(f){var b=document.getElementById("playBtn");if(!b||!b.animate)return;try{b.animate(f?[{transform:"scale(1)",boxShadow:"0 0 0 0 rgba(255,214,120,.9)",filter:"brightness(1)"},{transform:"scale(1.07)",boxShadow:"0 0 0 18px rgba(255,214,120,0)",filter:"brightness(1.35)",offset:.25},{transform:"scale(1)",boxShadow:"0 0 0 0 rgba(255,214,120,0)",filter:"brightness(1)"}]:[{transform:"scale(1)",filter:"brightness(1)"},{transform:"scale(1.035)",filter:"brightness(1.18)",offset:.3},{transform:"scale(1)",filter:"brightness(1)"}],{duration:f?260:180,easing:"ease-out"})}catch(e){}}
+var pbSz=+(function(){try{return localStorage.getItem("neo_pbsz")}catch(e){return 0}})()||72;
+function pbAplica(){document.documentElement.style.setProperty("--pbh",pbSz+"px");var r=document.getElementById("pbSz");if(r)r.value=pbSz}
+$("#pbSz").oninput=function(){pbSz=+this.value;lsSet("neo_pbsz",pbSz);pbAplica()};pbAplica();
 /* Cada compás: si el reloj de audio se desvió del tiempo común más de 4 ms, se corrige */
 function synFix(t,abs,dur){if(SYN.at==null||!window.NeoSync)return t;var a=ctx(),id=NeoSync.aAudio(SYN.at+abs*dur*1000,a);return(id>a.currentTime+.005&&Math.abs(id-t)>.004)?id:t}
 function syncEstado(){var r=RIT.cur;return{app:"NeoTune",modo:mode==="m"||!r?"clic":"rit",bpm:bpm,sig:sig.n,
@@ -849,7 +861,7 @@ async function syncCliente(){
 }
 loadScript("neo-sync.js").then(function(){
   NeoSync.iniciar({cliente:syncCliente,app:"NeoTune",nombre:lsGet("neo_nombre","")||"NeoTune",caja:$("#syncBox"),claseBoton:"sm",
-    alActivar:function(){try{unlock();ac=ctx();decodeSamples()}catch(e){}},alTocar:syncAplicar,
+    alActivar:function(){try{unlock();ac=ctx();decodeSamples()}catch(e){}},alPulso:pulso,alTocar:syncAplicar,
     alParar:function(){if(isOn())stopAll()},sonando:isOn});
 }).catch(function(){});
 
