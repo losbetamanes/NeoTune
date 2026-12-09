@@ -712,7 +712,7 @@ function misMerge(list){var ch=false;(list||[]).forEach(function(x){if(!x||!x.id
 function reload(){var was=rplay;if(was)ritStop();return was}
 $("#ritSave").onclick=function(){var r=RIT.cur;if(!r)return;var mine=RIT.orig&&RIT.orig.g==="Mis ritmos",nm=prompt("Nombre para tu ritmo:",mine?RIT.orig.n:r.n+" (mío)");if(nm===null)return;nm=(nm.trim()||r.n).slice(0,60);
 var x=mine&&nm===RIT.orig.n?MISR.find(function(y){return y.id===RIT.orig.id}):null;if(!x){x={id:"u_"+uid()};MISR.push(x)}
-Object.assign(x,{n:nm,g:"Mis ritmos",s:r.s,b:r.b,len:ritLen(r),sw:r.sw||0,t:JSON.parse(JSON.stringify(r.t)),v:JSON.parse(JSON.stringify(RIT.v)),ts:Date.now(),del:false});misSave();ritOpts();misPush();
+Object.assign(x,{n:nm,g:"Mis ritmos",s:r.s,b:r.b,len:ritLen(r),sw:r.sw||0,t:JSON.parse(JSON.stringify(r.t)),v:JSON.parse(JSON.stringify(RIT.v)),ts:Date.now(),del:false});misSave();ritOpts();misPush();nubeOfrecer();
 var was=reload();ritLoad(x.id);lsSet("neotune_rit",x.id);if(was)ritStart();$("#ritEd").textContent="Guardado ✓"};
 $("#ritDel").onclick=function(){var o=RIT.orig;if(!o||o.g!=="Mis ritmos"||!confirm("¿Borrar «"+o.n+"» de Mis ritmos?"))return;var x=MISR.find(function(y){return y.id===o.id});if(x){x.del=true;x.ts=Date.now();x.t={}}misSave();ritOpts();misPush();var was=reload();ritChoose("pop");if(was)ritStart()};
 $("#ritOrig").onclick=function(){var was=reload();if(RIT.orig.id==="_new")ritEmpty();else ritLoad(RIT.orig.id);if(was)ritStart()};
@@ -804,6 +804,9 @@ async function nubeStart(manual){
     alCambiarNube:function(k){if(k==="ritmos")misPull()},
     alNoSerMiembro:manual?undefined:function(){}});
 }
+/* Al guardar un ritmo sin conexión al estudio, ofrece enviarlo para que aparezca en SongDraft (se pregunta una sola vez) */
+function nubeOfrecer(){if(lsGet("neotune_nube","0")==="1"||(window.NeoNube&&NeoNube.rol()==="editor")||lsGet("neotune_nube_pregunta","")==="1")return;lsSet("neotune_nube_pregunta","1");
+  if(confirm("¿Quieres que tus ritmos guardados aparezcan también en SongDraft y en tus otros dispositivos?\n\nSe conecta NeoTune con el código de tu estudio (solo se pide una vez)."))nubeStart(true)}
 $("#nubeBtn").onclick=function(){
   if(lsGet("neotune_nube","0")==="1"){if(confirm("¿Dejar de sincronizar? Tus ritmos quedan en este dispositivo y en el estudio."))lsSet("neotune_nube","0"),location.reload();return}
   nubeStart(true)};
