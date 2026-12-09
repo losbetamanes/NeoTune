@@ -500,7 +500,7 @@ async function startMetro(at){
   var ac=ctx();ac.resume();
   if(at===undefined&&window.NeoSync&&NeoSync.activo())at=NeoSync.tocar(syncEstado());
   SYN.at=at!=null?at:null;SYN.dur=60/bpm/sig.s;mabs=0;
-  playing=true;idx=0;q=[];next=SYN.at!=null?NeoSync.aAudio(SYN.at,ac):ac.currentTime+0.06;
+  playing=true;idx=0;q=[];next=SYN.at!=null?NeoSync.aAudio(SYN.at,ac):ac.currentTime+0.06;if(SYN.at!=null)NeoSync.entrada(ac,SYN.at);
   timer=setInterval(sched,25);sched();vis();
   $("#playBtn").textContent="Detener";$("#playBtn").classList.add("on");
 }
@@ -692,7 +692,7 @@ function audioOn(){try{unlock();ac=ctx();decodeSamples();return true}catch(e){re
 function ritStart(at){if(!audioOn())return;stopTuner();stopTone();stopMetro();ac.resume();
 if(at===undefined&&window.NeoSync&&NeoSync.activo())at=NeoSync.tocar(syncEstado());
 SYN.at=at!=null?at:null;SYN.dur=RIT.cur?ritStepDur(RIT.cur):.15;RIT.abs=0;
-RIT.step=0;RIT.next=SYN.at!=null?NeoSync.aAudio(SYN.at,ac):ac.currentTime+.06;rOut();rplay=true;ritTick();rtimer=setInterval(ritTick,25);$("#playBtn").textContent="Detener";$("#playBtn").classList.add("on")}
+RIT.step=0;RIT.next=SYN.at!=null?NeoSync.aAudio(SYN.at,ac):ac.currentTime+.06;if(SYN.at!=null)NeoSync.entrada(ac,SYN.at);rOut();rplay=true;ritTick();rtimer=setInterval(ritTick,25);$("#playBtn").textContent="Detener";$("#playBtn").classList.add("on")}
 function ritStop(){rplay=false;SYN.at=null;clearInterval(rtimer);ritClear();$("#playBtn").textContent="Iniciar";$("#playBtn").classList.remove("on");release()}
 function ritLoad(id){var r=ritById(id)||RITMOS[0];RIT.orig=r;RIT.cur=JSON.parse(JSON.stringify({id:r.id,n:r.n,g:r.g,s:r.s,b:r.b,t:r.t,len:ritLen(r),sw:r.sw||0}));RIT.v=JSON.parse(JSON.stringify(r.v||{}));RIT.ed=false;$("#ritSel").value=r.id;ritInfo()}
 function ritGrid(){var r=RIT.cur,g=$("#ritGrid");g.innerHTML="";RIT.cells=[];if(!r)return;var L=ritLen(r),spb=ritSpb(r),bar=ritBar(r);g.style.setProperty("--cols",bar);
