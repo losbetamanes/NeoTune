@@ -255,6 +255,7 @@ function show(which){
   $("#tabT").setAttribute("aria-selected",t);$("#tabR").setAttribute("aria-selected",!t);
   if(!t){stopTuner();stopTone()}
   if(t){stopMetro();if(typeof ritStop==="function")ritStop()}
+  if(!t){try{ac=ctx();decodeSamples()}catch(e){}}
 }
 $("#tabT").onclick=function(){show("t")};
 $("#tabR").onclick=function(){show("r")};
@@ -582,7 +583,7 @@ cL:{n:"Tumba",p:.2,v:["Tumba","Afinada","Profunda"]},
 bH:{n:"Bongó macho",p:.15,v:["Clásico","Agudo","Cálido"]},
 bL:{n:"Bongó hembra",p:.2,v:["Clásico","Agudo","Cálido"]},
 llam:{n:"Llamador",p:.25,v:["Llamador","Agudo","Grave"]},
-camp:{n:"Campana",p:.2,v:["Cencerro","Mambo","Grave"]},
+camp:{n:"Campana",p:.2,v:["Campana 1","Campana 2","Cencerro (sintético)"]},
 clave:{n:"Clave",p:-.3,v:["Madera","Aguda","Grave"]},
 caja:{n:"Caja vallenata (golpe)",p:-.1,v:["Cuero","Seco","Brillante"]},
 cajaT:{n:"Caja vallenata (tono)",p:-.1,v:["Cuero","Tensa","Grave"]}};
@@ -632,11 +633,19 @@ cL:function(o,t,v,q){modal(o,t,162*q.p,v*.9,.45*q.d,MEMB,[1,.35,.2,.1,.05],.03);
 bH:function(o,t,v,q){modal(o,t,440*q.p,v*.6,.14*q.d,MEMB,[1,.3,.15,0,0],.04);nz(o,t,v*.15,.008,"bandpass",3000*q.b,1)},
 bL:function(o,t,v,q){modal(o,t,310*q.p,v*.6,.17*q.d,MEMB,[1,.3,.15,0,0],.04);nz(o,t,v*.15,.008,"bandpass",2400*q.b,1)},
 llam:function(o,t,v,q){modal(o,t,255*q.p,v*.7,.15*q.d,MEMB,[1,.4,.2,0,0],.04);nz(o,t,v*.3,.03,"bandpass",2200*q.b,1.5)},
-camp:function(o,t,v,q){var bp=ac.createBiquadFilter(),g=ac.createGain();bp.type="bandpass";bp.frequency.value=1000*q.b;bp.Q.value=2;bp.connect(g);g.connect(o);rEnv(g,t,v*.5,.001,.26*q.d);[562,845].forEach(function(f){var s=ac.createOscillator();s.type="square";s.frequency.value=f*q.p;s.connect(bp);s.start(t);s.stop(t+.3*q.d+.05)})},
+camp:function(o,t,v,q,vi){if(vi<2&&sample(vi,o,t,v))return;q=VARP[0];var bp=ac.createBiquadFilter(),g=ac.createGain();bp.type="bandpass";bp.frequency.value=1000*q.b;bp.Q.value=2;bp.connect(g);g.connect(o);rEnv(g,t,v*.5,.001,.26*q.d);[562,845].forEach(function(f){var s=ac.createOscillator();s.type="square";s.frequency.value=f*q.p;s.connect(bp);s.start(t);s.stop(t+.3*q.d+.05)})},
 clave:function(o,t,v,q){modal(o,t,2450*q.p,v*.55,.075*q.d,WOOD,[1,.2,0])},
 caja:function(o,t,v,q){nz(o,t,v*.6,.1*q.d,"bandpass",2700*q.b,1);modal(o,t,330*q.p,v*.4,.07*q.d,[1,1.59],[1,.4],.05)},
 cajaT:function(o,t,v,q){modal(o,t,185*q.p,v*.85,.22*q.d,MEMB,[1,.4,.2,.1,0],.05);nz(o,t,v*.2,.02,"bandpass",1500*q.b,1)}
 };
+/* Sonidos reales (archivos .wav del repositorio). Mientras cargan, la campana usa el sonido sintético. */
+var SAMPF=["campana1.wav","campana2.wav"],SAMPRAW=[],SAMP=[],sampDone=false;
+SAMPF.forEach(function(f,i){try{fetch(f).then(function(r){return r.ok?r.arrayBuffer():null}).then(function(b){SAMPRAW[i]=b}).catch(function(){})}catch(e){}});
+function decodeSamples(){if(sampDone||!ac)return;if(SAMPRAW.length<SAMPF.length||SAMPRAW.some(function(b){return!b}))return;sampDone=true;
+  SAMPRAW.forEach(function(raw,i){try{var done=function(buf){var d=buf.getChannelData(0),s=0,pk=.0001,n=d.length;for(var j=0;j<n;j++){s+=d[j]*d[j];var a=Math.abs(d[j]);if(a>pk)pk=a}
+    var rms=Math.sqrt(s/n)||.01;SAMP[i]={buf:buf,g:Math.min(.1/rms,1.1/pk)}};
+    var pr=ac.decodeAudioData(raw,done,function(){});if(pr&&pr.catch)pr.then(done).catch(function(){})}catch(e){}})}
+function sample(i,o,t,v){var S=SAMP[i];if(!S)return false;var s=ac.createBufferSource(),g=ac.createGain();s.buffer=S.buf;g.gain.value=v*S.g*.8;s.connect(g);g.connect(o);s.start(t);return true}
 var RIT={cur:null,orig:null,v:{},step:0,next:0,cells:[],ed:false};
 var MISR=[];try{MISR=JSON.parse(lsGet("neotune_misritmos","[]"))||[]}catch(e){MISR=[]}
 var rtimer=null;
@@ -648,7 +657,7 @@ function ritSpb(r){return r.s==="6/8"?2:4}
 function ritBar(r){return{"4/4":16,"3/4":12,"6/8":12,"2/4":8}[r.s]||16}
 function ritStepDur(r){return r.s==="6/8"?60/bpm/6:60/bpm/4}
 function vel(c){return c==="X"?1:c==="x"?.72:c==="o"?.42:0}
-function hit(k,t,v){if(SND[k])SND[k](vOut(k),t,v,VARP[RIT.v[k]||0])}
+function hit(k,t,v){if(SND[k]){var vi=RIT.v[k]||0;SND[k](vOut(k),t,v,VARP[vi],vi)}}
 function ritPlay(r,st,t){for(var k in r.t){var p=r.t[k],v=vel(p[st%p.length]);if(v)hit(k,t,v)}}
 function ritTick(){var r=RIT.cur;if(!r)return;var L=ritLen(r);
 var dur=ritStepDur(r),now=ac.currentTime;
@@ -656,7 +665,7 @@ if(RIT.next<now-.03){var miss=Math.ceil((now+.02-RIT.next)/dur);RIT.step=(RIT.st
 while(RIT.next<now+lookA()){var st=RIT.step%L,t=RIT.next;ritPlay(r,st,t);
 (function(st,ms){setTimeout(function(){if(rplay)ritHead(st)},Math.max(0,ms))})(st,(t-ac.currentTime)*1000);
 RIT.next+=ritStepDur(r);RIT.step=(st+1)%L}}
-function audioOn(){try{unlock();ac=ctx();return true}catch(e){return false}}
+function audioOn(){try{unlock();ac=ctx();decodeSamples();return true}catch(e){return false}}
 function ritStart(){if(!audioOn())return;stopTuner();stopTone();stopMetro();ac.resume();RIT.step=0;RIT.next=ac.currentTime+.06;rOut();rplay=true;ritTick();rtimer=setInterval(ritTick,25);$("#playBtn").textContent="Detener";$("#playBtn").classList.add("on")}
 function ritStop(){rplay=false;clearInterval(rtimer);ritClear();$("#playBtn").textContent="Iniciar";$("#playBtn").classList.remove("on");release()}
 function ritLoad(id){var r=ritById(id)||RITMOS[0];RIT.orig=r;RIT.cur=JSON.parse(JSON.stringify({id:r.id,n:r.n,g:r.g,s:r.s,b:r.b,t:r.t,len:ritLen(r)}));RIT.v=JSON.parse(JSON.stringify(r.v||{}));RIT.ed=false;$("#ritSel").value=r.id;ritInfo()}
