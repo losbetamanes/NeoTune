@@ -101,9 +101,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .two .big-btn{margin-top:14px}
 .big-btn.alt{background:transparent;color:var(--fg);border:2px solid var(--line)}
 .cap{color:var(--mut);font-size:13px;text-align:center;margin-top:14px}
-.tabs{grid-template-columns:1fr 1fr 1fr}
-.tabs button{padding:12px 4px}
-#rit .bpm{font-size:84px}
 #rit select{width:100%;margin-top:14px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 16px inherit;font-family:inherit}
 .rrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .sm{border:1px solid var(--line);background:none;color:var(--fg);border-radius:12px;padding:9px 12px;font:600 14px inherit;font-family:inherit;cursor:pointer;min-height:40px}
@@ -126,6 +123,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rgh{color:var(--mut);font-size:13px;margin:0 0 6px}
 #ritEd{font-size:13px;color:var(--flat)}
 @media (min-width:600px){.rgr{display:grid;grid-template-columns:160px 1fr;align-items:center}}
+.seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;margin:18px 0 14px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font:600 14px inherit;font-family:inherit;padding:10px 4px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--acc);color:var(--accfg)}
+.lbl{color:var(--mut);font-size:13px;margin:14px 0 6px}.lbl small{font-size:12px}
+#ritSelL{display:none}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--line);border-radius:14px;background:none;color:var(--fg);font:600 12px/1.15 inherit;font-family:inherit;cursor:pointer;text-align:center;min-height:74px}
+.chip svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chip[aria-pressed="true"]{background:var(--flat);border-color:var(--flat);color:#fff}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -134,8 +140,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <header class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 3v10a5 5 0 0 0 10 0V3M16 18v11"/></svg><h1>NeoTune</h1></header>
 <div class="tabs" role="tablist">
   <button role="tab" id="tabT" aria-selected="true">Afinador</button>
-  <button role="tab" id="tabM" aria-selected="false">Metrónomo</button>
-  <button role="tab" id="tabR" aria-selected="false">Ritmos</button>
+  <button role="tab" id="tabR" aria-selected="false">Ritmo</button>
 </div>
 
 <section id="tuner" class="card idle">
@@ -159,40 +164,50 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="row"><label for="sens">Sensibilidad</label><input type="range" id="sens" min="0" max="100" value="70"></div>
 </section>
 
-<section id="metro" class="card" hidden>
+<section id="rit" class="card" hidden>
   <div class="bpm" id="bpmV">100</div>
-  <div class="tempo" id="tempoN">Moderato · <span id="unit">♩</span> por minuto</div>
-  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="tempo" id="tempoN">Moderato</div>
   <div class="bpmrow">
     <button id="bM" aria-label="Bajar tempo">−</button>
     <input type="range" id="bR" min="30" max="300" value="100" aria-label="Tempo">
     <button id="bP" aria-label="Subir tempo">+</button>
   </div>
-  <div class="sigs" id="sigs" role="group" aria-label="Compás"></div>
+  <div class="seg" id="modeSeg" role="tablist" aria-label="Modo">
+    <button role="tab" data-m="m" aria-selected="true">Metrónomo</button>
+    <button role="tab" data-m="p" aria-selected="false">Ritmos</button>
+    <button role="tab" data-m="c" aria-selected="false">Personalizar</button>
+  </div>
+
+  <div id="pMetro">
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="sigs" id="sigs" role="group" aria-label="Compás"></div>
+    <p class="cap" id="cap"></p>
+    <div class="row"><label for="vol">Volumen</label><input type="range" id="vol" min="0" max="100" value="80"></div>
+  </div>
+
+  <div id="pRit" hidden>
+    <label class="lbl" for="ritSel" id="ritSelL">Estilo</label>
+    <select id="ritSel" aria-label="Estilo de ritmo"></select>
+    <p id="ritInfo"></p>
+    <div id="ritCustom" hidden>
+      <div class="lbl">Pasos del secuenciador</div>
+      <div class="seg" id="stepSeg" role="group" aria-label="Pasos"></div>
+      <div class="lbl">Instrumentos <small>(toca para agregar o quitar)</small></div>
+      <div class="chips" id="chips"></div>
+      <div class="rrow"><button class="sm" id="ritClr">Vaciar los cuadritos</button></div>
+    </div>
+    <div class="rrow"><button class="sm" id="ritBpm">Usar BPM</button><label class="rvol">Volumen<input type="range" id="ritVol" min="0" max="1.5" step="0.05"></label></div>
+    <div class="rrow"><label class="rvol">Reverb<input type="range" id="ritRev" min="0" max="1" step="0.05" aria-label="Cantidad de reverb"><b id="ritRevV">25%</b></label></div>
+    <div id="ritGrid"></div>
+    <p class="rgh" id="ritHelp">Toca un cuadrito para cambiarlo: vacío → normal → fuerte → suave. Toca el nombre de un instrumento para cambiar su sonido (3 opciones). Al recargar vuelve al original.</p>
+    <div class="rrow"><button class="sm" id="ritOrig" disabled>↺ Original</button><button class="sm" id="ritSave">💾 Guardar en Mis ritmos</button><button class="sm danger" id="ritDel" hidden>🗑 Borrar</button><span id="ritEd"></span></div>
+    <div class="rrow"><button class="sm" id="ritExp">⬇ Exportar Mis ritmos</button><button class="sm" id="ritImp">⬆ Importar</button><input type="file" id="ritFile" accept=".json,application/json" hidden></div>
+  </div>
+
   <div class="two">
     <button class="big-btn" id="playBtn">Iniciar</button>
     <button class="big-btn alt" id="tapBtn">Tap</button>
   </div>
-  <div class="row"><label for="vol">Volumen</label><input type="range" id="vol" min="0" max="100" value="80"></div>
-  <p class="cap" id="cap"></p>
-</section>
-<section id="rit" class="card" hidden>
-  <div class="bpm" id="rBpmV">100</div>
-  <div class="tempo" id="rTempo">BPM</div>
-  <div class="bpmrow">
-    <button id="rbM" aria-label="Bajar tempo">−</button>
-    <input type="range" id="rbR" min="30" max="300" value="100" aria-label="Tempo">
-    <button id="rbP" aria-label="Subir tempo">+</button>
-  </div>
-  <select id="ritSel" aria-label="Estilo de ritmo"></select>
-  <p id="ritInfo"></p>
-  <div class="rrow"><button class="sm" id="ritBpm">Usar BPM</button><label class="rvol">Volumen<input type="range" id="ritVol" min="0" max="1.5" step="0.05"></label></div>
-  <div class="rrow"><label class="rvol">Reverb<input type="range" id="ritRev" min="0" max="1" step="0.05" aria-label="Cantidad de reverb"><b id="ritRevV">25%</b></label></div>
-  <div id="ritGrid"></div>
-  <p class="rgh">Toca un cuadrito para cambiarlo: vacío → normal → fuerte → suave. Toca el nombre de un instrumento para cambiar su sonido (3 opciones). Al recargar vuelve al original.</p>
-  <div class="rrow"><button class="sm" id="ritOrig" disabled>↺ Original</button><button class="sm" id="ritSave">💾 Guardar en Mis ritmos</button><button class="sm danger" id="ritDel" hidden>🗑 Borrar</button><span id="ritEd"></span></div>
-  <div class="rrow"><button class="sm" id="ritExp">⬇ Exportar Mis ritmos</button><button class="sm" id="ritImp">⬆ Importar</button><input type="file" id="ritFile" accept=".json,application/json" hidden></div>
-  <button class="big-btn" id="rPlay">Iniciar ritmo</button>
 </section>
 </main>
 
@@ -235,15 +250,13 @@ function release(){if(silentEl&&!playing&&!tone&&!rplay)silentEl.pause()}
 
 /* ---------- Pestañas ---------- */
 function show(which){
-  var t=which==="t",m=which==="m",r=which==="r";
-  $("#tuner").hidden=!t;$("#metro").hidden=!m;$("#rit").hidden=!r;
-  $("#tabT").setAttribute("aria-selected",t);$("#tabM").setAttribute("aria-selected",m);$("#tabR").setAttribute("aria-selected",r);
+  var t=which==="t";
+  $("#tuner").hidden=!t;$("#rit").hidden=t;
+  $("#tabT").setAttribute("aria-selected",t);$("#tabR").setAttribute("aria-selected",!t);
   if(!t){stopTuner();stopTone()}
-  if(!m)stopMetro();
-  if(!r&&typeof ritStop==="function")ritStop();
+  if(t){stopMetro();if(typeof ritStop==="function")ritStop()}
 }
 $("#tabT").onclick=function(){show("t")};
-$("#tabM").onclick=function(){show("m")};
 $("#tabR").onclick=function(){show("r")};
 
 /* ---------- Afinador ---------- */
@@ -413,7 +426,7 @@ var SIGS=[
   {n:"2/4",p:2,s:1,u:"♩"},{n:"3/4",p:3,s:1,u:"♩"},{n:"4/4",p:4,s:1,u:"♩"},{n:"5/4",p:5,s:1,u:"♩"},
   {n:"6/8",p:2,s:3,u:"♩."},{n:"9/8",p:3,s:3,u:"♩."},{n:"12/8",p:4,s:3,u:"♩."}
 ];
-var sig=SIGS[2], bpm=100, playing=false, idx=0, next=0, timer=0, q=[], vraf=0, vol=0.8;
+var sig=SIGS[2], bpm=Math.max(30,Math.min(300,+lsGet("neotune_bpm",100)||100)), mode="m", playing=false, idx=0, next=0, timer=0, q=[], vraf=0, vol=0.8;
 var dotsEl=$("#dots");
 
 function buildSigs(){
@@ -431,10 +444,10 @@ function buildDots(){
 function tempoName(b){return b<60?"Largo":b<76?"Adagio":b<108?"Andante":b<120?"Moderato":b<156?"Allegro":b<176?"Vivace":"Presto"}
 function info(){
   $("#bpmV").textContent=bpm;$("#bR").value=bpm;
-  $("#tempoN").textContent=tempoName(bpm)+" · "+sig.u+" = "+bpm;
+  $("#tempoN").textContent=mode==="m"?tempoName(bpm)+" · "+sig.u+" = "+bpm:tempoName(bpm)+" · BPM"+(RIT.cur&&RIT.cur.s==="6/8"?" (♩. por minuto)":"");
   $("#cap").textContent=sig.s===3?"En "+sig.n+" el tempo marca cada pulso con puntillo ("+sig.u+") y suenan 3 corcheas suaves entre pulsos.":"";
 }
-function setBpm(v){bpm=Math.max(30,Math.min(300,Math.round(v)));info()}
+function setBpm(v){bpm=Math.max(30,Math.min(300,Math.round(v)));lsSet("neotune_bpm",bpm);info()}
 
 function click(t,lv){
   var ac=ctx(),o=ac.createOscillator(),g=ac.createGain();
@@ -474,7 +487,9 @@ function stopMetro(){
   $("#playBtn").textContent="Iniciar";$("#playBtn").classList.remove("on");
   buildDots();
 }
-$("#playBtn").onclick=function(){playing?stopMetro():startMetro()};
+function isOn(){return playing||rplay}
+function stopAll(){stopMetro();if(typeof ritStop==="function")ritStop()}
+$("#playBtn").onclick=function(){if(isOn()){stopAll();return}mode==="m"?startMetro():ritStart()};
 $("#bR").oninput=function(){setBpm(+this.value)};
 $("#bM").onclick=function(){setBpm(bpm-1)};
 $("#bP").onclick=function(){setBpm(bpm+1)};
@@ -617,14 +632,14 @@ cajaT:function(o,t,v,q){modal(o,t,185*q.p,v*.85,.22*q.d,MEMB,[1,.4,.2,.1,0],.05)
 };
 var RIT={cur:null,orig:null,v:{},step:0,next:0,cells:[],ed:false};
 var MISR=[];try{MISR=JSON.parse(lsGet("neotune_misritmos","[]"))||[]}catch(e){MISR=[]}
-var rbpm=+lsGet("neotune_rbpm",100)||100, rtimer=null;
+var rtimer=null;
 ritVol=+lsGet("neotune_rvol",.8);revAmt=+lsGet("neotune_rrev",.25);
 function allRit(){return MISR.filter(function(x){return!x.del}).concat(RITMOS)}
 function ritById(id){return allRit().find(function(r){return r.id===id})||null}
-function ritLen(r){var L=0;for(var k in r.t)L=Math.max(L,r.t[k].length);return L}
+function ritLen(r){if(r.len)return r.len;var L=0;for(var k in r.t)L=Math.max(L,r.t[k].length);return L}
 function ritSpb(r){return r.s==="6/8"?2:4}
 function ritBar(r){return{"4/4":16,"3/4":12,"6/8":12,"2/4":8}[r.s]||16}
-function ritStepDur(r){return r.s==="6/8"?60/rbpm/6:60/rbpm/4}
+function ritStepDur(r){return r.s==="6/8"?60/bpm/6:60/bpm/4}
 function vel(c){return c==="X"?1:c==="x"?.72:c==="o"?.42:0}
 function hit(k,t,v){if(SND[k])SND[k](vOut(k),t,v,VARP[RIT.v[k]||0])}
 function ritPlay(r,st,t){for(var k in r.t){var p=r.t[k],v=vel(p[st%p.length]);if(v)hit(k,t,v)}}
@@ -633,14 +648,14 @@ while(RIT.next<ac.currentTime+.12){var st=RIT.step%L,t=RIT.next;ritPlay(r,st,t);
 (function(st,ms){setTimeout(function(){if(rplay)ritHead(st)},Math.max(0,ms))})(st,(t-ac.currentTime)*1000);
 RIT.next+=ritStepDur(r);RIT.step=(st+1)%L}}
 function audioOn(){try{unlock();ac=ctx();return true}catch(e){return false}}
-function ritStart(){if(!audioOn())return;stopTuner();stopTone();stopMetro();ac.resume();RIT.step=0;RIT.next=ac.currentTime+.06;rOut();rplay=true;ritTick();rtimer=setInterval(ritTick,25);$("#rPlay").textContent="Detener ritmo";$("#rPlay").classList.add("on")}
-function ritStop(){rplay=false;clearInterval(rtimer);ritClear();$("#rPlay").textContent="Iniciar ritmo";$("#rPlay").classList.remove("on");release()}
-function ritLoad(id){var r=ritById(id)||RITMOS[0];RIT.orig=r;RIT.cur=JSON.parse(JSON.stringify({id:r.id,n:r.n,g:r.g,s:r.s,b:r.b,t:r.t}));RIT.v=JSON.parse(JSON.stringify(r.v||{}));RIT.ed=false;$("#ritSel").value=r.id;ritInfo()}
+function ritStart(){if(!audioOn())return;stopTuner();stopTone();stopMetro();ac.resume();RIT.step=0;RIT.next=ac.currentTime+.06;rOut();rplay=true;ritTick();rtimer=setInterval(ritTick,25);$("#playBtn").textContent="Detener";$("#playBtn").classList.add("on")}
+function ritStop(){rplay=false;clearInterval(rtimer);ritClear();$("#playBtn").textContent="Iniciar";$("#playBtn").classList.remove("on");release()}
+function ritLoad(id){var r=ritById(id)||RITMOS[0];RIT.orig=r;RIT.cur=JSON.parse(JSON.stringify({id:r.id,n:r.n,g:r.g,s:r.s,b:r.b,t:r.t,len:ritLen(r)}));RIT.v=JSON.parse(JSON.stringify(r.v||{}));RIT.ed=false;$("#ritSel").value=r.id;ritInfo()}
 function ritGrid(){var r=RIT.cur,g=$("#ritGrid");g.innerHTML="";RIT.cells=[];if(!r)return;var L=ritLen(r),spb=ritSpb(r),bar=ritBar(r);g.style.setProperty("--cols",bar);
 Object.keys(r.t).forEach(function(k){var row=document.createElement("div");row.className="rgr";var lb=document.createElement("button");lb.className="rgl";lb.dataset.k=k;var I=INST[k]||{n:k,v:["1","2","3"]};
 lb.innerHTML="<b>"+esc(I.n)+"</b><small>♪ "+esc(I.v[RIT.v[k]||0])+"</small>";lb.title="Cambiar el sonido";row.appendChild(lb);var cs=document.createElement("div");cs.className="rgc";
 for(var i=0;i<L;i++){var p=r.t[k],c=p[i%p.length],d=document.createElement("i");d.className=(c==="X"?"X":c==="x"?"x":c==="o"?"o":"")+(i%spb===0?" bt":"");d.dataset.k=k;d.dataset.i=i;cs.appendChild(d);(RIT.cells[i]=RIT.cells[i]||[]).push(d)}
-row.appendChild(cs);g.appendChild(row)});ritEdUI()}
+row.appendChild(cs);g.appendChild(row)});ritEdUI();custUI()}
 var ritLast=-1;function ritHead(st){if(RIT.cells[ritLast])RIT.cells[ritLast].forEach(function(d){d.classList.remove("ph")});if(RIT.cells[st])RIT.cells[st].forEach(function(d){d.classList.add("ph")});ritLast=st}
 function ritClear(){if(RIT.cells[ritLast])RIT.cells[ritLast].forEach(function(d){d.classList.remove("ph")});ritLast=-1}
 $("#ritGrid").addEventListener("click",function(e){var c=e.target.closest("i[data-k]"),l=e.target.closest(".rgl");if(!RIT.cur)return;
@@ -653,29 +668,66 @@ function misMerge(list){var ch=false;(list||[]).forEach(function(x){if(!x||!x.id
 function reload(){var was=rplay;if(was)ritStop();return was}
 $("#ritSave").onclick=function(){var r=RIT.cur;if(!r)return;var mine=RIT.orig&&RIT.orig.g==="Mis ritmos",nm=prompt("Nombre para tu ritmo:",mine?RIT.orig.n:r.n+" (mío)");if(nm===null)return;nm=(nm.trim()||r.n).slice(0,60);
 var x=mine&&nm===RIT.orig.n?MISR.find(function(y){return y.id===RIT.orig.id}):null;if(!x){x={id:"u_"+uid()};MISR.push(x)}
-Object.assign(x,{n:nm,g:"Mis ritmos",s:r.s,b:r.b,t:JSON.parse(JSON.stringify(r.t)),v:JSON.parse(JSON.stringify(RIT.v)),ts:Date.now(),del:false});misSave();ritOpts();
+Object.assign(x,{n:nm,g:"Mis ritmos",s:r.s,b:r.b,len:ritLen(r),t:JSON.parse(JSON.stringify(r.t)),v:JSON.parse(JSON.stringify(RIT.v)),ts:Date.now(),del:false});misSave();ritOpts();
 var was=reload();ritLoad(x.id);lsSet("neotune_rit",x.id);if(was)ritStart();$("#ritEd").textContent="Guardado ✓"};
 $("#ritDel").onclick=function(){var o=RIT.orig;if(!o||o.g!=="Mis ritmos"||!confirm("¿Borrar «"+o.n+"» de Mis ritmos?"))return;var x=MISR.find(function(y){return y.id===o.id});if(x){x.del=true;x.ts=Date.now();x.t={}}misSave();ritOpts();var was=reload();ritChoose("pop");if(was)ritStart()};
-$("#ritOrig").onclick=function(){var was=reload();ritLoad(RIT.orig.id);if(was)ritStart()};
+$("#ritOrig").onclick=function(){var was=reload();if(RIT.orig.id==="_new")ritEmpty();else ritLoad(RIT.orig.id);if(was)ritStart()};
 $("#ritExp").onclick=function(){var l=MISR.filter(function(x){return!x.del});if(!l.length){alert("Todavía no tienes ritmos guardados. Edita un ritmo y toca «Guardar en Mis ritmos».");return}
 var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({ritmos:l},null,2)],{type:"application/json"}));a.download="neotune-mis-ritmos-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
 $("#ritImp").onclick=function(){$("#ritFile").click()};
 $("#ritFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var fr=new FileReader();fr.onload=function(){try{var d=JSON.parse(fr.result),l=Array.isArray(d)?d:d.ritmos;if(!Array.isArray(l))throw 0;var n=l.filter(function(x){return x&&x.id&&x.t}).length;misMerge(l.map(function(x){if(x&&!x.g)x.g="Mis ritmos";return x}));alert("Listo: "+n+" ritmo(s) importado(s).")}catch(e){alert("Ese archivo no parece ser de Mis ritmos.")}};fr.readAsText(f)};
-function ritOpts(){var sel=$("#ritSel"),gs={};sel.innerHTML="";allRit().forEach(function(r){if(!gs[r.g]){gs[r.g]=document.createElement("optgroup");gs[r.g].label=r.g;sel.appendChild(gs[r.g])}var o=document.createElement("option");o.value=r.id;o.textContent=r.n+" · "+r.s;gs[r.g].appendChild(o)})}
+function ritOpts(){var sel=$("#ritSel"),gs={};sel.innerHTML="";if(mode==="c"){var e=document.createElement("option");e.value="_empty";e.textContent="✚ Empezar desde cero (vacío)";sel.appendChild(e)}allRit().forEach(function(r){if(!gs[r.g]){gs[r.g]=document.createElement("optgroup");gs[r.g].label=r.g;sel.appendChild(gs[r.g])}var o=document.createElement("option");o.value=r.id;o.textContent=r.n+" · "+r.s;gs[r.g].appendChild(o)})}
 function ritInfo(){var r=RIT.cur;if(!r){$("#ritInfo").textContent="";return}var mid=Math.round((r.b[0]+r.b[1])/2);
 $("#ritInfo").textContent=r.s+" · sugerido "+r.b[0]+"–"+r.b[1]+" BPM"+(r.s==="6/8"?" (negra con puntillo)":"");$("#ritBpm").textContent="Usar "+mid+" BPM";$("#ritBpm").dataset.b=mid;ritGrid()}
 function ritChoose(id){var was=reload();ritLoad(id);lsSet("neotune_rit",RIT.cur.id);if(was)ritStart()}
-function setRBpm(v){rbpm=Math.max(30,Math.min(300,Math.round(v)));$("#rBpmV").textContent=rbpm;$("#rbR").value=rbpm;lsSet("neotune_rbpm",rbpm)}
-$("#ritSel").onchange=function(){ritChoose(this.value);var m=$("#ritBpm").dataset.b;if(m)setRBpm(+m)};
-$("#ritBpm").onclick=function(){setRBpm(+this.dataset.b)};
-$("#rbR").oninput=function(){setRBpm(+this.value)};
-$("#rbM").onclick=function(){setRBpm(rbpm-1)};
-$("#rbP").onclick=function(){setRBpm(rbpm+1)};
+function ritChoose2(v){if(v==="_empty"){var was=reload();ritEmpty();if(was)ritStart();return}ritChoose(v);var m=$("#ritBpm").dataset.b;if(m&&mode==="p")setBpm(+m)}
+$("#ritSel").onchange=function(){ritChoose2(this.value)};
+$("#ritBpm").onclick=function(){setBpm(+this.dataset.b)};
 $("#ritVol").oninput=function(){ritVol=+this.value;if(RM)RM.gain.value=ritVol;lsSet("neotune_rvol",ritVol)};
 $("#ritRev").oninput=function(){revAmt=+this.value;$("#ritRevV").textContent=Math.round(revAmt*100)+"%";if(RREV)RREV.gain.value=revAmt*1.6;lsSet("neotune_rrev",revAmt)};
-$("#rPlay").onclick=function(){rplay?ritStop():ritStart()};
 $("#ritVol").value=ritVol;$("#ritRev").value=revAmt;$("#ritRevV").textContent=Math.round(revAmt*100)+"%";
-ritOpts();ritLoad(ritById(lsGet("neotune_rit","pop"))?lsGet("neotune_rit","pop"):"pop");setRBpm(rbpm);
+ritOpts();ritLoad(ritById(lsGet("neotune_rit","pop"))?lsGet("neotune_rit","pop"):"pop");info();
+
+/* ---------- Personalizar: instrumentos con icono y pasos 8 / 16 / 32 ---------- */
+var IC={
+drum:'<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/>',
+snare:'<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8M4 12.5c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+conga:'<ellipse cx="12" cy="5" rx="6" ry="2"/><path d="M6 5l2 14c.4 1.4 7.6 1.4 8 0l2-14"/>',
+cajon:'<rect x="5" y="4" width="14" height="16" rx="2"/><circle cx="12" cy="13" r="2.6"/>',
+hat:'<path d="M3 10c4-3.5 14-3.5 18 0"/><path d="M12 7V3M12 10v11"/>',
+shaker:'<ellipse cx="12" cy="8" rx="5" ry="6"/><path d="M12 14v7"/>',
+guiro:'<rect x="3" y="8.5" width="18" height="7" rx="3.5"/><path d="M7 8.5v7M10 8.5v7M13 8.5v7M16 8.5v7"/>',
+bell:'<path d="M12 3c-4 0-6 3-6 8l-2 8h16l-2-8c0-5-2-8-6-8z"/>',
+clave:'<path d="M5 19L15 9M9 21L19 11"/>',
+clap:'<path d="M9 11l-4-4M15 11l4-4M12 8V3M7 14c0 4 2 7 5 7s5-3 5-7"/>',
+tamb:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/>',
+bongo:'<ellipse cx="7" cy="8" rx="4" ry="1.7"/><path d="M3 8l1.5 9c.3 1 5.7 1 6-0l.5-9M13 9"/><ellipse cx="17" cy="8" rx="3.3" ry="1.5"/><path d="M13.7 8l1 8c.3.9 4.3.9 4.6 0l1-8"/>'};
+var ICO={kick:"drum",sn:"snare",rim:"snare",hh:"hat",oh:"hat",clap:"clap",sh:"shaker",chaj:"shaker",guasa:"shaker",mar:"shaker",gui:"guiro",guach:"guiro",guira:"guiro",bombo:"drum",aro:"snare",tamb:"drum",tambA:"clave",cajB:"cajon",cajS:"cajon",cO:"conga",cS:"conga",cM:"conga",cL:"conga",bH:"bongo",bL:"bongo",llam:"tamb",camp:"bell",clave:"clave",caja:"snare",cajaT:"drum"};
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[ICO[k]||"drum"]+'</svg>'}
+function buildChips(){var b=$("#chips");b.innerHTML="";Object.keys(INST).forEach(function(k){var c=document.createElement("button");c.className="chip";c.dataset.k=k;c.innerHTML=icon(k)+"<span>"+esc(INST[k].n)+"</span>";c.setAttribute("aria-pressed","false");b.appendChild(c)})}
+buildChips();
+function ritEmpty(){RIT.orig={id:"_new",n:"Mi ritmo",g:"",s:"4/4",b:[80,120],t:{}};RIT.cur={id:"_new",n:"Mi ritmo",g:"",s:"4/4",b:[80,120],t:{},len:16};RIT.v={};RIT.ed=false;$("#ritSel").value="_empty";ritInfo()}
+function custUI(){var r=RIT.cur;if(!r)return;
+  var sg=$("#stepSeg"),L=ritLen(r),opts=[8,16,32];if(opts.indexOf(L)<0){opts.push(L);opts.sort(function(a,b){return a-b})}
+  sg.innerHTML="";opts.forEach(function(n){var b=document.createElement("button");b.textContent=n;b.dataset.n=n;b.setAttribute("aria-pressed",n===L);sg.appendChild(b)});
+  Array.prototype.forEach.call($("#chips").children,function(c){c.setAttribute("aria-pressed",!!r.t[c.dataset.k])});
+  if(!Object.keys(r.t).length)$("#ritGrid").innerHTML='<p class="rgh">Aún no hay instrumentos. Toca los iconos de arriba para agregarlos.</p>'}
+$("#stepSeg").addEventListener("click",function(e){var b=e.target.closest("button[data-n]");if(!b||!RIT.cur)return;var L=+b.dataset.n,r=RIT.cur;if(L===ritLen(r))return;
+  Object.keys(r.t).forEach(function(k){var p=r.t[k];while(p.length<L)p+=p.length?p:".";r.t[k]=p.slice(0,L)});
+  r.len=L;if(L===8)r.s="2/4";else if(L===16||L===32)r.s="4/4";RIT.ed=true;if(RIT.step>=L)RIT.step=0;ritGrid();info()});
+$("#chips").addEventListener("click",function(e){var c=e.target.closest(".chip");if(!c||!RIT.cur)return;var k=c.dataset.k,r=RIT.cur,L=ritLen(r);
+  if(r.t[k]){delete r.t[k];delete RIT.v[k]}else{r.t[k]=new Array(L+1).join(".");if(audioOn()){rOut();hit(k,ac.currentTime+.01,1)}}
+  RIT.ed=true;ritGrid()});
+$("#ritClr").onclick=function(){var r=RIT.cur;if(!r)return;var L=ritLen(r);Object.keys(r.t).forEach(function(k){r.t[k]=new Array(L+1).join(".")});RIT.ed=true;ritGrid()};
+/* ---------- Modos: Metrónomo · Ritmos · Personalizar ---------- */
+function setMode(m){stopAll();mode=m;
+  Array.prototype.forEach.call($("#modeSeg").children,function(b){b.setAttribute("aria-selected",b.dataset.m===m)});
+  $("#pMetro").hidden=m!=="m";$("#pRit").hidden=m==="m";$("#ritCustom").hidden=m!=="c";
+  $("#ritHelp").textContent=m==="c"?"Elige los instrumentos y los pasos, y toca los cuadritos para escribir tu ritmo: vacío → normal → fuerte → suave. Toca el nombre de un instrumento para cambiar su sonido. Guárdalo en Mis ritmos.":"Toca un cuadrito para cambiarlo: vacío → normal → fuerte → suave. Toca el nombre de un instrumento para cambiar su sonido (3 opciones). Al recargar vuelve al original.";
+  $("#ritSelL").textContent=m==="c"?"Empezar desde":"Estilo";$("#ritSelL").style.display=m==="c"?"block":"none";
+  if(m!=="m"){var cur=RIT.cur&&RIT.cur.id;ritOpts();$("#ritSel").value=(cur==="_new")?"_empty":cur;if(!$("#ritSel").value)$("#ritSel").value=RITMOS[0].id}
+  buildDots();info()}
+$("#modeSeg").addEventListener("click",function(e){var b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
 
 buildPiano();buildPre();buildSigs();buildDots();info();
 })();
